@@ -13,7 +13,7 @@
         }
 
         * {
-            box-sizing: border-box;
+            box-sizing: border-border-box;
         }
 
         body, html {
@@ -25,6 +25,8 @@
             background-color: var(--space-dark);
             font-family: 'Arial Rounded MT Bold', -apple-system, BlinkMacSystemFont, sans-serif;
             user-select: none;
+            /* Añadimos un cursor para indicar interactividad en toda la página */
+            cursor: pointer;
         }
 
         /* FONDO ESPACIAL */
@@ -64,7 +66,7 @@
             z-index: 100;
             transition: clip-path 1.2s cubic-bezier(0.77, 0, 0.175, 1);
             clip-path: circle(100% at 50% 50%);
-            cursor: pointer;
+            /* Cursor pointer heredado */
         }
 
         #intro-overlay.hide { 
@@ -257,6 +259,8 @@
             box-shadow: 0 0 30px rgba(255, 243, 71, 0.3);
             transform: scale(0.8);
             transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            /* Importante para que los clics dentro del modal no cierren el modal */
+            pointer-events: auto;
         }
 
         #modal-container.active .modal-box {
@@ -277,15 +281,16 @@
         }
     </style>
 </head>
-<body>
+<body onclick="spawnBitsFromClick(event)">
 
     <audio id="bg-music" loop preload="auto">
         <source src="Luma - Super Mario Galaxy - GilvaSilver.mp3" type="audio/mpeg">
     </audio>
 
-    <div id="intro-overlay" onclick="start()">
+    <!-- Eliminamos el onclick específico del intro-overlay ya que el body lo maneja -->
+    <div id="intro-overlay">
         <img src="Maxiestrella_MKT.png" alt="Maxiestrella" class="grand-star">
-        <p class="tap-text">TOCA LA ESTRELLA</p>
+        <p class="tap-text">TOCA LA PANTALLA</p>
     </div>
 
     <div id="galaxy-container"></div>
@@ -299,15 +304,18 @@
             <p class="card-text"><span id="typed-text"></span><span id="cursor" class="cursor"></span></p>
             
             <div class="button-group">
-                <button class="btn-bits" onclick="spawnBits(event)">¡Lanzar Destellos!</button>
-                <button class="btn-bits btn-secondary" onclick="openModal()">Mensaje Especial ✉️</button>
+                <!-- Eliminamos el onclick del botón ya que el body maneja el efecto -->
+                <button class="btn-bits">¡Lanzar Destellos!</button>
+                <button class="btn-bits btn-secondary" onclick="openModal(event)">Mensaje Especial ✉️</button>
             </div>
         </div>
     </div>
 
     <!-- VENTANA EMERGENTE DE TEXTO -->
-    <div id="modal-container">
-        <div class="modal-box">
+    <!-- El onclick del modal-container cerrará el modal si se hace clic fuera de la caja -->
+    <div id="modal-container" onclick="closeModal()">
+        <!-- Usamos stopPropagation para que al hacer clic dentro de la caja no se cierre el modal -->
+        <div class="modal-box" onclick="event.stopPropagation()">
             <h2 class="modal-title">✨ Carta a mi Estrella ✨</h2>
             <p class="modal-content">
                 Si me dieran a elegir entre todas las galaxias del universo, volvería a elegir este mismo planeta y este mismo momento solo para coincidir contigo. Gracias por iluminar mi mundo todos los días.
@@ -372,7 +380,18 @@
             }
         }
 
-        function spawnBits(e) {
+        // Función para lanzar destellos basada en un evento de clic
+        function spawnBitsFromClick(e) {
+            // Si la intro todavía está visible, iniciamos la experiencia
+            if (!started) {
+                start();
+            }
+            // Lanzamos los destellos en las coordenadas del clic
+            spawnBits(e.clientX, e.clientY);
+        }
+
+        // Función interna para crear los destellos
+        function spawnBits(x, y) {
             const colors = ['#fff347', '#ff4d6d', '#4cc9f0', '#ffb703', '#ffffff'];
             const count = 18;
 
@@ -380,8 +399,9 @@
                 const bit = document.createElement('div');
                 bit.innerHTML = '✦';
                 bit.style.position = 'fixed';
-                bit.style.left = e.clientX + 'px';
-                bit.style.top = e.clientY + 'px';
+                // Centramos el destello en el punto del clic
+                bit.style.left = x + 'px';
+                bit.style.top = y + 'px';
                 bit.style.color = colors[Math.floor(Math.random() * colors.length)];
                 bit.style.fontSize = (Math.random() * 12 + 12) + 'px';
                 bit.style.pointerEvents = 'none';
@@ -411,7 +431,9 @@
         }
 
         /* FUNCIONES DE LA VENTANA EMERGENTE (MODAL) */
-        function openModal() {
+        function openModal(e) {
+            // Usamos stopPropagation para que el clic en el botón no lance destellos de nuevo
+            e.stopPropagation();
             document.getElementById('modal-container').classList.add('active');
         }
 
